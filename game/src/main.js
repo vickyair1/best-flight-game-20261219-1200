@@ -1,7 +1,8 @@
 // Aurora Archipelago — Ring Runner. Flight model, input, menus, scoring and the
 // deterministic screenshot scenes (?shot=chase|cockpit|ring|final) share this loop.
 import { RINGS, RUNWAY, clamp, lerp, terrainHeight } from './world.js';
-import { cameraBasis, drawBirds, drawClouds, drawProps, drawRings, drawRunway, drawSea, drawSky, drawTerrain, makeProjector } from './render.js';
+import { cameraBasis, drawBirds, drawClouds, drawProps, drawRings, drawRunway, drawSea, drawTerrain, makeProjector } from './render.js';
+import { THEME, cycleTheme, drawGrade, drawSky, setTheme } from './atmosphere.js';
 import { drawAircraftChase, drawCockpit } from './aircraft.js';
 import { drawHud } from './hud.js';
 import { FlightAudio } from './audio.js';
@@ -166,7 +167,7 @@ function cameraFor() {
   const basis = cameraBasis(plane);
   if (state.camera === 'cockpit')
     return { cam: { x: plane.x, y: plane.y + 2.2, z: plane.z }, basis, fov: 1.0 };
-  const back = 118, up = 30;
+  const back = plane.camBack ?? 118, up = plane.camLift ?? 30;
   return { cam: { x: plane.x - basis.fwd.x * back + 0, y: plane.y - basis.fwd.y * back + up, z: plane.z - basis.fwd.z * back },
     basis, fov: 1.0 + clamp((plane.speedKt - 130) / 500, 0, 0.1) };
 }
@@ -177,7 +178,7 @@ function render() {
   ctx.save();
   if (state.shake > 0) { ctx.translate((Math.random() - 0.5) * 22 * state.shake, (Math.random() - 0.5) * 22 * state.shake); state.shake *= 0.88; }
   drawSky(ctx, plane, basis, time);
-  drawSea(ctx, cam, project);
+  drawSea(ctx, cam, project, time);
   drawTerrain(ctx, cam, project);
   drawRunway(ctx, project, time);
   drawProps(ctx, cam, project, time);
@@ -197,6 +198,7 @@ function render() {
     drawCockpit(ctx, plane, time);
   }
   ctx.restore();
+  drawGrade(ctx);
   if (state.screen !== 'menu') drawHud(ctx, { ...state, plane }, project);
   drawPopups();
   if (state.screen === 'menu') drawMenu();
@@ -256,7 +258,7 @@ function drawMenu() {
   ctx.fillStyle = '#eaf6fb'; ctx.font = `700 ${18 * s}px system-ui, sans-serif`;
   ctx.fillText(`Difficulty:  ${DIFFICULTY[state.difficulty].label}   (press Q to change)        Best score: ${state.best.toLocaleString('en-US')}`, W / 2, y + 452 * s);
   ctx.fillStyle = '#9fc6d8'; ctx.font = `600 ${16.5 * s}px system-ui, sans-serif`;
-  ctx.fillText('Mouse or arrow keys steer • W/S throttle • C camera • G gear • F flaps • Space brake • P pause', W / 2, y + 492 * s);
+  ctx.fillText('Mouse or arrow keys steer • W/S throttle • C camera • T time of day • G gear • F flaps • Space brake', W / 2, y + 492 * s);
   ctx.fillStyle = '#ffd34d'; ctx.font = `900 ${21 * s}px system-ui, sans-serif`;
   ctx.fillText('Press 1, 2 or 3 — or click a card — to take off', W / 2, y + 538 * s);
 }
@@ -289,25 +291,30 @@ function drawFinished() {
 // Deterministic screenshot scenes: real game state, rendered by the same code path.
 function setupShot(name) {
   state.screen = 'flying'; state.mode = 'rings'; state.timer = 96; state.combo = 2.5;
-  if (name === 'chase') {
-    Object.assign(plane, { x: 1520, y: 390, z: 920, yaw: -0.95, pitch: 0.02, roll: 0.3, speed: 82, throttle: 0.84, gear: 0, flaps: 0, vsFpm: 640, rpm: 2380 });
-    state.camera = 'chase'; state.score = 18450; state.nextRing = 0;
-    say('RING 1 AHEAD — THREAD THE GOLD');
-  } else if (name === 'cockpit') {
-    Object.assign(plane, { x: -2480, y: 705, z: -1220, yaw: -0.56, pitch: 0.03, roll: 0.22, speed: 88, throttle: 0.9, gear: 0, flaps: 0, vsFpm: 880, rpm: 2520 });
+  if (name === 'chase') { // blue hour over the lit harbour town
+    setTheme('dusk');
+    Object.assign(plane, { x: 1280, y: 345, z: 1440, yaw: -0.55, pitch: 0.015, roll: -0.42, speed: 84, throttle: 0.86, gear: 0, flaps: 0, vsFpm: 520, rpm: 2420, camLift: 52, camBack: 132 });
+    state.camera = 'chase'; state.score = 44750; state.nextRing = 10;
+    RINGS.forEach((r, i) => { r.passed = i < 10; });
+    say('BLUE HOUR — RING 11 OVER THE HARBOUR LIGHTS');
+  } else if (name === 'cockpit') { // dawn, snow peak and the gold ring on the nose
+    setTheme('dawn');
+    Object.assign(plane, { x: -2580, y: 645, z: -1680, yaw: -0.63, pitch: -0.015, roll: 0.16, speed: 88, throttle: 0.9, gear: 0, flaps: 0, vsFpm: 760, rpm: 2520 });
     state.camera = 'cockpit'; state.score = 32900; state.nextRing = 2;
     RINGS[0].passed = RINGS[1].passed = true;
-    say('MOUNT VESPER — RING 3 ON THE NOSE');
-  } else if (name === 'ring') {
-    Object.assign(plane, { x: 3320, y: 545, z: -1900, yaw: 2.04, pitch: -0.01, roll: 0.4, speed: 79, throttle: 0.8, gear: 0, flaps: 0, vsFpm: -240, rpm: 2280 });
+    say('DAWN — MOUNT VESPER, RING 3 ON THE NOSE');
+  } else if (name === 'ring') { // high noon, banking hard at the Coral Peak gate
+    setTheme('noon');
+    Object.assign(plane, { x: 3375, y: 588, z: -1175, yaw: 1.29, pitch: -0.01, roll: -0.42, speed: 86, throttle: 0.88, gear: 0, flaps: 0, vsFpm: -180, rpm: 2460, camLift: 56, camBack: 134 });
     state.camera = 'chase'; state.score = 51200; state.nextRing = 7;
     RINGS.forEach((r, i) => { r.passed = i < 7; });
-    say('CORAL PEAK — RING 8 AHEAD');
-  } else if (name === 'final') {
-    Object.assign(plane, { x: 130, y: 150, z: 1320, yaw: -0.06, pitch: -0.045, roll: -0.06, speed: 46, throttle: 0.36, gear: 1, flaps: 1, vsFpm: -560, rpm: 1390 });
+    say('CORAL PEAK — RING 8, THREAD THE GOLD');
+  } else if (name === 'final') { // golden-hour final, runway and town in one frame
+    setTheme('golden');
+    Object.assign(plane, { x: -395, y: 152, z: 1120, yaw: 0.5, pitch: -0.07, roll: -0.2, speed: 47, throttle: 0.38, gear: 1, flaps: 1, vsFpm: -540, rpm: 1420, camLift: 88, camBack: 162 });
     state.camera = 'chase'; state.mode = 'landing'; state.score = 9800; state.nextRing = 11;
     RINGS.forEach((r, i) => { r.passed = i < 11; });
-    say('FINAL — RUNWAY 36 AHEAD');
+    say('GOLDEN HOUR FINAL — RUNWAY 36 AHEAD');
   }
   time = 14.25;
   state.messageT = 3;
@@ -333,6 +340,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyG') { plane.gearTarget = plane.gear > 0.5 ? 0 : 1; audio.click(); }
   if (e.code === 'KeyF') { plane.flaps = plane.flaps > 0.5 ? 0 : 1; audio.click(); }
   if (e.code === 'KeyM') say(audio.toggleMute() ? 'SOUND OFF' : 'SOUND ON');
+  if (e.code === 'KeyT') { cycleTheme(); say(`${THEME.label} OVER THE ARCHIPELAGO`); audio.click(); }
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (state.screen === 'flying') state.screen = 'paused';
     else if (state.screen === 'paused') state.screen = 'flying';

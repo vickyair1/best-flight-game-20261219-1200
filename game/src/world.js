@@ -24,7 +24,7 @@ export const ISLANDS = [
   { x: -800, z: -8200, rx: 3200, rz: 2400, h: 980, rough: 1.1, name: 'Far Spine' },
   { x: 6500, z: -4200, rx: 2400, rz: 2600, h: 760, rough: 0.95, name: 'East Wall' },
 ];
-export const RUNWAY = { x: 0, z: 0, length: 1150, width: 64, elev: 22, heading: 0 };
+export const RUNWAY = { x: 0, z: 0, length: 1150, width: 78, elev: 22, heading: 0 };
 export const TOWN = { x: 620, z: 260 };
 
 export function terrainHeight(x, z) {
@@ -76,7 +76,7 @@ function scatter(count, seed, accept) {
   }
   return out;
 }
-export const TREES = scatter(2400, 9182, (x, z, rnd) => {
+export const TREES = scatter(3300, 9182, (x, z, rnd) => {
   const h = terrainHeight(x, z);
   if (h < 14 || h > 430) return null;
   if (Math.abs(x) < 420 && Math.abs(z) < 900) return null;
@@ -86,25 +86,25 @@ export const TREES = scatter(2400, 9182, (x, z, rnd) => {
 });
 export const BUILDINGS = (() => {
   const rnd = seeded(4471), out = [];
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 215; i++) {
     const gx = Math.floor(rnd() * 11) - 5, gz = Math.floor(rnd() * 13) - 6;
     const x = TOWN.x + gx * 86 + (rnd() - 0.5) * 34, z = TOWN.z + gz * 86 + (rnd() - 0.5) * 34;
     if (Math.abs(gx) < 1 && gz > -7) continue; // main street stays clear
     const tall = Math.hypot(gx, gz) < 2.4;
     out.push({ x, z, y: terrainHeight(x, z), w: 30 + rnd() * 34, d: 30 + rnd() * 34,
-      h: tall ? 70 + rnd() * 130 : 22 + rnd() * 58, tone: rnd(), roof: rnd() });
+      h: tall ? 72 + rnd() * 118 : 24 + rnd() * 60, tone: rnd(), roof: rnd() });
   }
   // Harbour warehouses and the control tower beside the runway.
   for (let i = 0; i < 8; i++) out.push({ x: -330 - i * 8, z: -420 + i * 118, y: RUNWAY.elev, w: 74, d: 52, h: 30, tone: 0.82, roof: 0.15 });
   out.push({ x: 230, z: -180, y: RUNWAY.elev, w: 34, d: 34, h: 118, tone: 0.35, roof: 0.9, tower: true });
   return out;
 })();
-export const BOATS = scatter(42, 7331, (x, z, rnd) => {
+export const BOATS = scatter(58, 7331, (x, z, rnd) => {
   if (!isWater(x, z) || Math.abs(x) > 7000 || z < -8000 || z > 6000) return null;
   return { x, z, y: 0, a: rnd() * TAU, s: 0.8 + rnd() * 1.5, tone: rnd() };
 });
-export const CLOUDS = scatter(120, 2214, (x, z, rnd) => ({
-  x: x * 1.25, z: z * 1.25, y: 1280 + rnd() * 640, s: 200 + rnd() * 380, puff: 4 + Math.floor(rnd() * 4), seed: rnd() * 100,
+export const CLOUDS = scatter(72, 2214, (x, z, rnd) => ({
+  x: x * 1.25, z: z * 1.25, y: 1500 + rnd() * 720, s: 270 + rnd() * 470, puff: 4 + Math.floor(rnd() * 4), seed: rnd() * 100,
 }));
 export const BALLOONS = [
   { x: -1750, y: 720, z: -3050, tone: 0.05 }, { x: 2650, y: 650, z: -2350, tone: 0.55 },
